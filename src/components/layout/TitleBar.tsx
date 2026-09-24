@@ -1,20 +1,24 @@
 import { useEffect, useState } from "react";
 import { useRepo } from "../../hooks/useRepo";
 import { reportBackgroundError } from "../../lib/errors";
-import { isTauriRuntime } from "../../lib/runtime";
+import { isMacOs, isTauriRuntime } from "../../lib/runtime";
+import appIcon from "../../../app-icon.svg";
 
 /**
- * Thin custom title bar replacing the OS chrome (Tauri's `decorations: false`).
- * Owns the drag region and window-control buttons.
+ * Thin custom title bar replacing the OS chrome. Owns the drag region, plus
+ * the window-control buttons everywhere except macOS, where the window keeps
+ * native decorations (`titleBarStyle: Overlay`) for its rounded corners and
+ * traffic lights.
  */
 export function TitleBar() {
   const { activeRepo } = useRepo();
   const title = activeRepo ? `${activeRepo.name} — GitPulse` : "GitPulse";
+  const nativeControls = isMacOs();
   const [isMaximized, setIsMaximized] = useState(false);
   const [tauriReady, setTauriReady] = useState(false);
 
   useEffect(() => {
-    if (!isTauriRuntime()) {
+    if (!isTauriRuntime() || nativeControls) {
       return;
     }
     setTauriReady(true);
@@ -42,7 +46,7 @@ export function TitleBar() {
       cancelled = true;
       unlistenResize?.();
     };
-  }, []);
+  }, [nativeControls]);
 
   async function withWindow(fn: (win: Awaited<ReturnType<typeof getWindow>>) => Promise<void>) {
     if (!tauriReady) return;
@@ -57,44 +61,47 @@ export function TitleBar() {
   return (
     <header className="title-bar">
       <div className="title-bar__brand" data-tauri-drag-region>
+        <img className="title-bar__icon" src={appIcon} alt="" data-tauri-drag-region />
         <span className="title-bar__title" data-tauri-drag-region>
           {title}
         </span>
       </div>
       <div className="title-bar__filler" data-tauri-drag-region />
-      <div className="title-bar__controls">
-        <button
-          className="title-bar__control"
-          onClick={() => void withWindow((win) => win.minimize())}
-          title="Minimize"
-          type="button"
-          aria-label="Minimize"
-        >
-          <MinimizeIcon />
-        </button>
-        <button
-          className="title-bar__control"
-          onClick={() =>
-            void withWindow((win) =>
-              isMaximized ? win.unmaximize() : win.maximize()
-            )
-          }
-          title={isMaximized ? "Restore" : "Maximize"}
-          type="button"
-          aria-label={isMaximized ? "Restore" : "Maximize"}
-        >
-          {isMaximized ? <RestoreIcon /> : <MaximizeIcon />}
-        </button>
-        <button
-          className="title-bar__control title-bar__control--close"
-          onClick={() => void withWindow((win) => win.close())}
-          title="Close"
-          type="button"
-          aria-label="Close"
-        >
-          <CloseIcon />
-        </button>
-      </div>
+      {nativeControls ? null : (
+        <div className="title-bar__controls">
+          <button
+            className="title-bar__control"
+            onClick={() => void withWindow((win) => win.minimize())}
+            title="Minimize"
+            type="button"
+            aria-label="Minimize"
+          >
+            <MinimizeIcon />
+          </button>
+          <button
+            className="title-bar__control"
+            onClick={() =>
+              void withWindow((win) =>
+                isMaximized ? win.unmaximize() : win.maximize()
+              )
+            }
+            title={isMaximized ? "Restore" : "Maximize"}
+            type="button"
+            aria-label={isMaximized ? "Restore" : "Maximize"}
+          >
+            {isMaximized ? <RestoreIcon /> : <MaximizeIcon />}
+          </button>
+          <button
+            className="title-bar__control title-bar__control--close"
+            onClick={() => void withWindow((win) => win.close())}
+            title="Close"
+            type="button"
+            aria-label="Close"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+      )}
     </header>
   );
 }

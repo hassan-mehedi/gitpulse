@@ -797,6 +797,7 @@ button:disabled {
 
 /* Custom title bar (30 px) — replaces native OS decorations. */
 .title-bar {
+  position: relative;
   display: flex;
   align-items: center;
   height: 30px;
@@ -814,6 +815,21 @@ button:disabled {
   padding: 0 12px;
   flex: 0 0 auto;
   cursor: default;
+}
+
+/* macOS centres the title; the traffic lights own the leading edge. */
+[data-platform="macos"] .title-bar__brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 200px);
+  padding: 0;
+}
+
+.title-bar__icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
 }
 
 .title-bar__title {
@@ -4057,6 +4073,11 @@ button.repo-health__pill {
   color: var(--vscode-statusBar-foreground);
   font-size: 12px;
   height: 22px;
+}
+
+/* Keep the edge items off the window's rounded bottom corners. */
+[data-platform="macos"] .status-bar {
+  padding-inline: 8px;
 }
 
 .status-bar__cluster {

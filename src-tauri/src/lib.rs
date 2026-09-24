@@ -29,7 +29,16 @@ pub fn run() {
         .plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Decorations are owned by the (per-platform) window config; restoring
+        // a persisted value would strip the native macOS title bar.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        - tauri_plugin_window_state::StateFlags::DECORATIONS
+                )
+                .build()
+        )
         .setup(|app| {
             app.manage(workspace::manager::WorkspaceManager::default());
             let main_window = app.get_webview_window("main");
